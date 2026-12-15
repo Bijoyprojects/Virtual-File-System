@@ -1,0 +1,35 @@
+{
+    "version": 1,
+    "root": {
+        "name": "Root",
+        "is_folder": true,
+        "size": 0,
+        "id": "d74fe67c-bec6-4b84-9451-faed30837051",
+        "extension": "",
+        "creation_date": "2026-12-15 at 10:00:00",
+        "children": [
+            {
+                "name": "Academic",
+                "is_folder": true,
+                "size": 0,
+                "id": "21dcec40-4a6d-4511-8c34-90298dc6d514",
+                "extension": "",
+                "creation_date": "2026-12-15 at 21:33:49",
+                "children": [
+                    {
+                        "name": "Data.txt",
+                        "is_folder": false,
+                        "size": 4466.0,
+                        "id": "ef11f81c-a107-4040-b859-abc0a1a6d29f",
+                        "extension": "txt",
+                        "creation_date": "2026-12-15 at 21:34:13",
+                        "children": []
+                    }
+                ]
+            }
+        ]
+    },
+    "recycle_bin": [],
+    "movement_history": [],
+    "recovery_history": []
+}

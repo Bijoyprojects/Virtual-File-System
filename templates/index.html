@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Virtual File System</title>
+
+    <!-- Connect CSS -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="logo">📁 Virtual FS</div>
+
+        <button class="nav-btn active"
+                onclick="showSection('files', this)">
+            📂 My Files
+        </button>
+
+        <button class="nav-btn"
+                onclick="showSection('recycle', this)">
+            🗑️ Recycle Bin
+        </button>
+
+        <button class="nav-btn"
+                onclick="showSection('activity', this)">
+            📊 Activity History
+        </button>
+    </aside>
+
+    <main class="main">
+
+        <div class="topbar">
+            <h1 id="pageTitle">My Files</h1>
+
+            <input class="search"
+                   id="searchInput"
+                   placeholder="Search files and folders..."
+                   oninput="searchItems()">
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <section class="stats">
+
+            <div class="stat-card">
+                <p>Total Files</p>
+                <h2 id="totalFiles">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Total Folders</p>
+                <h2 id="totalFolders">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Storage Used</p>
+                <h2 id="totalSize">0 B</h2>
+            </div>
+
+        </section>
+
+        <section class="content">
+
+    <!-- MY FILES SECTION -->
+    <div id="filesSection">
+
+        <div class="toolbar" id="fileToolbar">
+            <button class="action-btn" onclick="createFolder()">
+                + New Folder
+            </button>
+
+            <button class="action-btn" onclick="createFile()">
+                + New File
+            </button>
+
+            <button class="action-btn secondary" onclick="goBack()">
+                ← Back
+            </button>
+
+            <button class="action-btn secondary" onclick="loadData()">
+                ↻ Refresh
+            </button>
+        </div>
+
+        <div class="breadcrumb" id="breadcrumb">/Root</div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Size</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="fileTable">
+                    <tr>
+                        <td colspan="5" class="empty">Loading...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <!-- RECYCLE BIN SECTION -->
+    <div id="recycleSection" style="display:none">
+
+        <div class="toolbar" id="recycleToolbar">
+            <button class="action-btn" onclick="restoreAll()">
+                Restore All
+            </button>
+
+            <button class="action-btn danger" onclick="emptyBin()">
+                Empty Recycle Bin
+            </button>
+        </div>
+
+        <div id="recycleContent"></div>
+
+    </div>
+
+    <!-- ACTIVITY HISTORY SECTION -->
+    <div id="activitySection" style="display:none">
+
+        <div class="activity-actions">
+            <button class="action-btn danger"
+                    onclick="clearMovementHistory()">
+                Clear Movement History
+            </button>
+
+            <button class="action-btn danger"
+                    onclick="clearRecoveryHistory()">
+                Clear Recovery History
+            </button>
+        </div>
+
+        <div id="activityContent"></div>
+
+    </div>
+
+</section>
+
+    </main>
+</div>
+
+<!-- Connect JavaScript -->
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+</body>
+</html>
