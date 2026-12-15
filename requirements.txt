@@ -13,3 +13,5 @@ soupsieve==2.8.4
 typing_extensions==4.16.0
 urllib3==2.7.0
 Werkzeug==3.1.9
+pymongo==4.20.3
+dnspython==2.9.2
