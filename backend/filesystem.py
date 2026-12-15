@@ -1,9 +1,31 @@
-
+from pymongo.errors import PyMongoError
 import os
 import math
 import uuid
 import json
 from datetime import datetime
+
+from dotenv import load_dotenv
+from pymongo import MongoClient
+
+# LOAD ENVIRONMENT VARIABLES
+load_dotenv()
+
+# MONGODB CONNECTION
+MONGODB_URI = os.getenv("MONGODB_URI")
+
+client = MongoClient(
+    MONGODB_URI,
+    serverSelectionTimeoutMS=5000
+) if MONGODB_URI else None
+
+database = client["virtual_file_system"] if client is not None else None
+
+collection = (
+    database["filesystem_state"]
+    if database is not None
+    else None
+)
 
 
 # FILE SYSTEM DATA PATHS
@@ -679,11 +701,14 @@ def dict_to_node(data, parent=None):
 
     return node
 
+
 def save_file_system():
     try:
-        os.makedirs(DATA_DIR, exist_ok=True)
+        if collection is None:
+            return False, "MongoDB connection is not configured!"
 
         data = {
+            "_id": "main",
             "version": 1,
 
             "root": node_to_dict(root),
@@ -705,47 +730,69 @@ def save_file_system():
             "recovery_history": recovery_history
         }
 
-        with open(DATA_FILE, "w", encoding="utf-8") as file:
-            json.dump(data, file, indent=4)
+        collection.replace_one(
+            {"_id": "main"},
+            data,
+            upsert=True
+        )
 
-        return True, "File system saved successfully!"
+        return True, "File system saved to MongoDB successfully!"
 
-    except (OSError, TypeError, ValueError, AttributeError) as error:
+    except Exception as error:
         return False, f"Saving failed: {error}"
+
 
 
 
 def load_file_system():
     global root
 
-    if not os.path.exists(DATA_FILE):
-        return False, "No saved data found!"
-
     try:
-        with open(DATA_FILE, "r", encoding="utf-8") as file:
-            data = json.load(file)
+        if collection is None:
+            return False, "MongoDB connection is not configured!"
 
+        # STEP 1: Try loading data from MongoDB
+        data = collection.find_one({"_id": "main"})
+
+        migrated_from_json = False
+
+        # STEP 2: If MongoDB is empty, check local JSON file
+        if data is None:
+
+            if not os.path.exists(DATA_FILE):
+                return False, "No saved data found!"
+
+            with open(DATA_FILE, "r", encoding="utf-8") as file:
+                data = json.load(file)
+
+            migrated_from_json = True
+
+        # STEP 3: Validate data
         if not isinstance(data, dict) or "root" not in data:
             return False, "Invalid file system data!"
 
-        # Rebuild active tree
+        # STEP 4: Rebuild active tree
         loaded_root = dict_to_node(data["root"])
 
         if not loaded_root.is_folder:
             return False, "Invalid root folder!"
 
-        # Rebuild Recycle Bin
+        # STEP 5: Rebuild Recycle Bin
         loaded_recycle_bin = []
 
         for item_data in data.get("recycle_bin", []):
+
             item = dict_to_node(item_data["node"])
+
             item.original_path = item_data["original_path"]
+
             item.original_parent_id = item_data.get(
                 "original_parent_id"
             )
+
             loaded_recycle_bin.append(item)
 
-        # Create ID lookup for all nodes
+        # STEP 6: Create ID lookup for all nodes
         id_map = {}
 
         def register_nodes(node):
@@ -759,12 +806,14 @@ def load_file_system():
         for item in loaded_recycle_bin:
             register_nodes(item)
 
-        # Restore original parent references
+        # STEP 7: Restore original parent references
         for item in loaded_recycle_bin:
+
             parent_id = item.original_parent_id
+
             item.original_parent = id_map.get(parent_id)
 
-        # Preserve the existing root object
+        # STEP 8: Preserve the existing root object
         root.name = loaded_root.name
         root.is_folder = loaded_root.is_folder
         root.size = loaded_root.size
@@ -776,14 +825,14 @@ def load_file_system():
 
         for child in root.children:
             child.parent = root
-            
-        # Correct original parent references to the actual Root object
-        # Correct original parent references to the actual Root object
+
+        # Correct references to the actual Root object
         for item in loaded_recycle_bin:
+
             if item.original_parent_id == root.id:
                 item.original_parent = root
 
-        # Restore global lists without replacing them
+        # STEP 9: Restore global lists
         recycle_bin.clear()
         recycle_bin.extend(loaded_recycle_bin)
 
@@ -793,16 +842,22 @@ def load_file_system():
         recovery_history.clear()
         recovery_history.extend(data.get("recovery_history", []))
 
-        return True, "File system loaded successfully!"
+        # STEP 10: Migrate JSON data to MongoDB if necessary
+        if migrated_from_json:
 
-    except (
-        OSError,
-        json.JSONDecodeError,
-        KeyError,
-        TypeError,
-        ValueError,
-        AttributeError
-    ) as error:
+            success, message = save_file_system()
+
+            if not success:
+                return False, (
+                    "Data loaded from JSON, but MongoDB migration failed: "
+                    + message
+                )
+
+            return True, "File system loaded from JSON and migrated to MongoDB successfully!"
+
+        return True, "File system loaded from MongoDB successfully!"
+
+    except Exception as error:
         return False, f"Loading failed: {error}"
 
 # Clear movement history
