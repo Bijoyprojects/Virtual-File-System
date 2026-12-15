@@ -82,7 +82,7 @@ Virtual_File_System/
 ### 1. Clone the Repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/Bijoyprojects/Virtual-File-System
 ```
 
 ### 2. Navigate to the Project Directory
